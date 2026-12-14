@@ -298,6 +298,36 @@
     return p;
   };
 
+  /** Campos de material y proceso que se llevan de una partida a la siguiente (contexto de la obra, no de la pieza). */
+  const CONTEXTO_LAMINA = ['material_id', 'calibre', 'espesor_mm', 'ref_diametro', 'tipo_union', 'bridas_aparte', 'clase_sellado', 'ubicacion', 'servicio', 'riesgo',
+    'pintura', 'caras_pintadas', 'proceso_corte', 'perfil_id', 'merma_pct', 'subcontratos', 'omitir_operaciones'];
+  const DIAMETROS = ['D_mm', 'D1_mm', 'D2_mm'];
+  const SECCION = ['forma', 'a_mm', 'b_mm'];
+
+  /**
+   * El «contexto» de una partida que se lleva a la siguiente (guardar y agregar otra, o cambiar de familia en el diálogo):
+   * material y proceso (sólo de una familia de lámina a otra), los diámetros y la sección. Nunca lleva cantidad, longitudes,
+   * ángulos, extremos sin brida ni armados, y nunca un campo que la familia de destino no define.
+   * `destino` = la clave de la familia de la partida que sigue. Devuelve sólo los campos con valor.
+   */
+  W.contextoDe = function contextoDe(p, destino) {
+    const sal = {};
+    if (!p || !W.CAMPOS[destino]) return sal;
+    const ids = new Set(W.CAMPOS[destino].map((c) => c.id));
+    const def = (x) => x !== undefined && x !== null && x !== '';
+    // un diámetro pasa a su par en la familia de destino: el del ducto es el D1 (el mayor) de una reducción, y viceversa
+    const origen = { D_mm: [p.D_mm, p.D1_mm], D1_mm: [p.D1_mm, p.D_mm], D2_mm: [p.D2_mm] };
+    DIAMETROS.forEach((k) => { const v = origen[k].find(def); if (ids.has(k) && v !== undefined) sal[k] = v; });
+    SECCION.forEach((k) => { if (ids.has(k) && def(p[k])) sal[k] = p[k]; });
+    if (W.esDeLamina(destino) && W.esDeLamina(p.familia)) {
+      const aplica = new Map([...W.CAMPOS_MATERIAL, ...W.CAMPOS_AVANZADOS].map((c) => [c.id, !c.familias || c.familias.includes(destino)]));
+      aplica.set('subcontratos', true);
+      aplica.set('omitir_operaciones', true);
+      CONTEXTO_LAMINA.forEach((k) => { if (aplica.get(k) && def(p[k])) sal[k] = JSON.parse(JSON.stringify(p[k])); });
+    }
+    return sal;
+  };
+
   /**
    * Parámetros de precio del encabezado de la cotización: cada uno anula el valor de las tablas maestras sólo para esa
    * cotización (así no hay que ir a los maestros para ajustar el margen o los días de cobro). Los límites salen del

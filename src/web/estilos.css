@@ -1664,3 +1664,38 @@ textarea.campo-texto-largo { width: 100%; min-height: 36px; resize: none; overfl
 @media (max-width: 719px) {
   .m-fila, .m-filas-ancho .m-fila { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* -------------------------------------------------------------------------- total siempre a la vista */
+/* Escritorio (dos columnas): el panel de totales se queda junto al encabezado mientras se recorre una lista larga de partidas */
+@media (min-width: 1100px) {
+  .col-der {
+    position: sticky; top: calc(var(--alto-barra, 64px) + env(safe-area-inset-top, 0px) + 12px);
+    max-height: calc(100vh - var(--alto-barra, 64px) - env(safe-area-inset-top, 0px) - 24px);
+    max-height: calc(100dvh - var(--alto-barra, 64px) - env(safe-area-inset-top, 0px) - 24px);
+    overflow-y: auto; overscroll-behavior: contain; padding: 2px; margin: -2px;
+  }
+}
+/* Celular y tableta (una columna): barra fija abajo con el número de partidas y el total; toca para ir al panel de totales */
+.barra-total { display: none; }
+@media (max-width: 1099px) {
+  .barra-total:not([hidden]) {
+    position: fixed; inset: auto 0 0 0; z-index: 60; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    font: 600 15px var(--font-ui); text-align: left; color: var(--fg); cursor: pointer;
+    background: var(--surface); border: 0; border-top: 2px solid var(--accent); box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.16);
+  }
+  .barra-total .bt-n { color: var(--fg-2); font-weight: 500; white-space: nowrap; }
+  .barra-total .bt-monto { flex: 1 1 auto; text-align: right; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .barra-total .bt-ir { flex: none; color: var(--accent); font-size: 13px; white-space: nowrap; }
+  .barra-total:hover { background: var(--surface-2); }
+  #panel-cotizacion { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  #totales { scroll-margin-top: 12px; }
+  body.con-barra-total #toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Diálogo de partida: tres botones en el pie; en el celular se reparten el ancho */
+@media (max-width: 719px) {
+  .dlg-pie { flex-wrap: wrap; }
+  .dlg-pie .btn { flex: 1 1 auto; }
+  #dlg-guardar-otra { order: 3; flex-basis: 100%; }
+}
