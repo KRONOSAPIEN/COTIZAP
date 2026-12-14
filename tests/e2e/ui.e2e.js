@@ -4495,6 +4495,67 @@ const ok = (cond, msg) => {
       await p.context().close();
     }
   }
+  console.log('59) Pulido por pantalla: barras de botones del celular, estado vacío de la cotización rápida, colores del lienzo del unifilar y la hoja de planos');
+  {
+    // a) celular: los botones de cada barra caben, miden >= 44 px, tienen a lo más dos renglones y la página no se desliza de lado
+    const p = await nuevaPagina({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await p.evaluate(() => window.COTIZAP.web.abrirCotizacion(window.COTIZAP.ejemplos.pedidoDucteria(), 'Ejemplo del 30-sep'));
+    await p.waitForTimeout(250);
+    const medirBarra = (sel) => p.evaluate((s) => [...document.querySelectorAll(`${s} .btn`)].map((b) => {
+      const r = b.getBoundingClientRect();
+      const rango = document.createRange();
+      rango.selectNodeContents(b);
+      const renglones = new Set([...rango.getClientRects()].map((q) => Math.round(q.top))).size;
+      return { id: b.id, txt: b.textContent.trim(), alto: r.height, der: r.right, izq: r.left, renglones, visible: r.width > 0 && r.height > 0 };
+    }), sel);
+    const revisar = (nombre, lista, n) => {
+      ok(lista.length === n && lista.every((b) => b.visible), `${nombre}: los ${n} botones se ven`);
+      ok(lista.every((b) => b.alto >= 44 && b.izq >= 0 && b.der <= 390), `${nombre}: todos miden al menos 44 px y caben en 390 px${lista.filter((b) => b.alto < 44 || b.der > 390).map((b) => ` [${b.txt} ${Math.round(b.alto)}px, der ${Math.round(b.der)}]`).join('')}`);
+      ok(lista.every((b) => b.renglones <= 2), `${nombre}: ningún texto pasa de dos renglones${lista.filter((b) => b.renglones > 2).map((b) => ` [${b.txt}: ${b.renglones}]`).join('')}`);
+    };
+    await p.click('#tab-cotizacion');
+    revisar('Cotización detallada', await medirBarra('.cot-cab .planos-acc'), 8);
+    await p.click('#tab-planos');
+    revisar('Planos', await medirBarra('#panel-planos .planos-acc'), 3);
+    await p.click('#tab-compras');
+    revisar('Lista de compras', await medirBarra('#cg-compras .cg-acc'), 2);
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sin desplazamiento horizontal de la página');
+    ok(await p.evaluate(() => { const e = document.createElement('div'); e.className = 'totales'; document.body.append(e); const d = getComputedStyle(e).display; e.remove(); return d === 'flex'; }), 'la regla de .totales ya no la descarta una llave sobrante');
+    await p.context().close();
+  }
+  {
+    // b) cotización rápida: estado vacío en la primera apertura; se va cuando hay resultado
+    const p = await nuevaPagina();
+    await p.click('#tab-rapida');
+    const vacia = p.locator('#rapida-resultado .rapida-vacia');
+    ok(await vacia.isVisible() && /Capture el diámetro máximo/.test(await vacia.innerText()) && await vacia.locator('.rapida-pasos li').count() === 3, 'la cotización rápida abre con un estado vacío que dice qué capturar');
+    ok(await p.locator('#rapida-ejemplo').isVisible(), 'y ofrece el ejemplo');
+    await p.click('#rapida-ejemplo');
+    ok(await p.locator('#rapida-resultado .rapida-vacia').count() === 0 && await p.locator('#rapida-resultado .rapida-tabla').count() > 0, 'con un resultado el estado vacío desaparece');
+    await p.context().close();
+  }
+  {
+    // c) colores del lienzo del unifilar y borde de las hojas: siguen al tema
+    const p = await nuevaPagina();
+    const leer = (tema) => p.evaluate((th) => {
+      document.documentElement.setAttribute('data-theme', th);
+      const cs = getComputedStyle(document.documentElement);
+      const o = {};
+      ['--uf-papel', '--uf-trazo-1', '--uf-trazo-2', '--uf-caja', '--uf-red', '--uf-red-txt'].forEach((k) => { o[k] = cs.getPropertyValue(k).trim(); });
+      return o;
+    }, tema);
+    const claro = await leer('light');
+    const oscuro = await leer('dark');
+    ok(Object.values(claro).every(Boolean) && Object.keys(claro).every((k) => claro[k] !== oscuro[k]), 'los colores del lienzo del unifilar cambian con el tema claro/oscuro');
+    ok(claro['--uf-papel'] === '#ffffff' && claro['--uf-trazo-1'] === '#d6249f' && claro['--uf-red'].includes('36, 86, 181'), 'en claro siguen siendo los de siempre');
+    await p.evaluate(() => window.COTIZAP.web.abrirCotizacion(window.COTIZAP.ejemplos.pedidoDucteria(), 'Ejemplo del 30-sep'));
+    await p.click('#tab-planos');
+    await p.waitForSelector('#planos-hojas .hoja');
+    await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    const borde = await p.evaluate(() => { const h = document.querySelector('#planos-hojas .hoja'); return { b: getComputedStyle(h).borderTopColor, fg: getComputedStyle(document.documentElement).getPropertyValue('--fg').trim() }; });
+    ok(borde.b !== 'rgb(238, 241, 248)', `en oscuro la hoja ya no tiene el borde del color del texto (${borde.b})`);
+    await p.context().close();
+  }
   ok(errores.length === 0, `sin errores de consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
   await browser.close();
   console.log(fallos ? `\n${fallos} verificación(es) fallaron` : '\nTodas las verificaciones pasaron');

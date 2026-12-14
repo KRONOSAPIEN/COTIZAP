@@ -331,13 +331,18 @@
     } finally { URL.revokeObjectURL(url); }
   }
 
+  /** Un color del tema (propiedad CSS personalizada) para lo que se pinta en lienzo; sin él, el valor de respaldo. */
+  function tinta(nombre, respaldo) {
+    try { return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim() || respaldo; } catch (e) { return respaldo; }
+  }
+
   /** Un recuadro de la foto (en sus píxeles) dibujado a w × h y convertido en JPEG. */
   function aJpeg(img, r, w, h, encima) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w));
     c.height = Math.max(1, Math.round(h));
     const g = c.getContext('2d');
-    g.fillStyle = '#ffffff';
+    g.fillStyle = tinta('--uf-papel', '#ffffff');
     g.fillRect(0, 0, c.width, c.height);
     g.imageSmoothingQuality = 'high';
     g.drawImage(img.fuente, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
@@ -536,7 +541,7 @@
     const f = k / plan.escala; // de la hoja enviada al recorte
     const P = (p) => ({ x: (p.x - it.recorte.x) * f, y: (p.y - it.recorte.y) * f });
     return aJpeg(img, o, o.w * k, o.h * k, (g, W2, H2) => {
-      const colores = ['#d6249f', '#12a150'];
+      const colores = [tinta('--uf-trazo-1', '#d6249f'), tinta('--uf-trazo-2', '#12a150')];
       it.trazos.forEach((t, i) => {
         const a = P(t.de);
         const b = P(t.a);
@@ -552,11 +557,11 @@
         const x = Math.max(14, Math.min(W2 - 14, a.x + u * dx + 16));
         const y = Math.max(20, Math.min(H2 - 6, a.y + u * dy - 10));
         g.font = 'bold 26px sans-serif';
-        g.lineWidth = 5; g.strokeStyle = '#ffffff'; g.strokeText(t.etiqueta, x, y);
+        g.lineWidth = 5; g.strokeStyle = tinta('--uf-papel', '#ffffff'); g.strokeText(t.etiqueta, x, y);
         g.fillStyle = colores[i]; g.fillText(t.etiqueta, x, y);
       });
       const c = P(it.caja);
-      g.strokeStyle = '#1f6feb';
+      g.strokeStyle = tinta('--uf-caja', '#1f6feb');
       g.lineWidth = 3;
       g.strokeRect(c.x - 6, c.y - 6, it.caja.w * f + 12, it.caja.h * f + 12);
     });
@@ -690,10 +695,10 @@
     const N = new Map(lect.red.nodos.map((n) => [n.id, n.pos_px]));
     return aJpeg({ fuente: foto.fuente, w: foto.ancho, h: foto.alto }, { x: 0, y: 0, w: foto.ancho, h: foto.alto }, foto.w, foto.h, (g, w2) => {
       const k = w2 / 75;
-      g.strokeStyle = 'rgba(36, 86, 181, 0.85)';
+      g.strokeStyle = tinta('--uf-red', 'rgba(36, 86, 181, 0.85)');
       g.lineWidth = Math.max(2, k * 0.3);
       lect.red.aristas.forEach((a) => { const p = N.get(a.nodo_a); const q = N.get(a.nodo_b); g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); });
-      g.fillStyle = 'rgba(36, 86, 181, 0.95)';
+      g.fillStyle = tinta('--uf-red-nodo', 'rgba(36, 86, 181, 0.95)');
       N.forEach((p) => { g.beginPath(); g.arc(p.x, p.y, Math.max(3, k * 0.35), 0, 2 * Math.PI); g.fill(); });
       g.font = `bold ${Math.max(11, Math.round(k * 0.9))}px sans-serif`;
       g.textAlign = 'center';
@@ -701,8 +706,8 @@
         const p = N.get(a.nodo_a);
         const q = N.get(a.nodo_b);
         const t = `${a.id} · ${a.diametro.valor ? `${a.diametro.valor}″` : 'Ø?'} · ${a.longitud_cota.valor ? `${Number(a.longitud_cota.valor.toFixed(3))} m` : '¿m?'}`;
-        g.lineWidth = 4; g.strokeStyle = '#ffffff'; g.strokeText(t, (p.x + q.x) / 2, (p.y + q.y) / 2 - k * 0.5);
-        g.fillStyle = '#1b4596'; g.fillText(t, (p.x + q.x) / 2, (p.y + q.y) / 2 - k * 0.5);
+        g.lineWidth = 4; g.strokeStyle = tinta('--uf-papel', '#ffffff'); g.strokeText(t, (p.x + q.x) / 2, (p.y + q.y) / 2 - k * 0.5);
+        g.fillStyle = tinta('--uf-red-txt', '#1b4596'); g.fillText(t, (p.x + q.x) / 2, (p.y + q.y) / 2 - k * 0.5);
       });
     });
   }

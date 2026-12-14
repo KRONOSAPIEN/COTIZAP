@@ -30,12 +30,12 @@
   --crit-soft: #fbe4e2;
   --info-soft: #e4e9fc;
   /* series de la barra de composición (validadas contra la superficie) */
-  --s1: #2a78d6;
+  --s1: #2872d0;
   --s2: #eb6834;
-  --s3: #1baf7a;
-  --s4: #eda100;
-  --s5: #e87ba4;
-  --s6: #8a63d2;
+  --s3: #1aa674;
+  --s4: #c48500;
+  --s5: #e56a98;
+  --s6: #8459cf;
   --on-s1: #ffffff;
   --on-s2: #101820;
   --on-s3: #101820;
@@ -46,6 +46,17 @@
   --elev-1: 0 0 0 1px rgba(16, 24, 48, 0.03), 0 1px 2px rgba(16, 24, 48, 0.05), 0 4px 12px rgba(16, 24, 48, 0.04);
   --elev-2: 0 0 0 1px rgba(16, 24, 48, 0.05), 0 2px 4px rgba(16, 24, 48, 0.06), 0 12px 28px rgba(16, 24, 48, 0.12);
   --elev-3: 0 0 0 1px rgba(16, 24, 48, 0.06), 0 4px 8px rgba(16, 24, 48, 0.08), 0 24px 64px rgba(16, 24, 48, 0.24);
+  --sombra-barra: 0 -10px 28px -10px rgba(16, 24, 48, 0.28);
+  --sombra-cab: 0 10px 24px -16px rgba(16, 24, 48, 0.25);
+  --sombra-pie: 0 -8px 16px -14px rgba(16, 24, 48, 0.3);
+  /* colores del dibujo que se pinta en lienzo (unifilar), para que siga al tema */
+  --uf-papel: #ffffff;
+  --uf-trazo-1: #d6249f;
+  --uf-trazo-2: #12a150;
+  --uf-caja: #1f6feb;
+  --uf-red: rgba(36, 86, 181, 0.85);
+  --uf-red-nodo: rgba(36, 86, 181, 0.95);
+  --uf-red-txt: #1b4596;
   --sombra: var(--elev-1);
   --radio-sm: 6px;
   --radio: 10px;
@@ -105,6 +116,17 @@
     --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.3);
     --elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.35), 0 14px 32px rgba(0, 0, 0, 0.45);
     --elev-3: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.45), 0 28px 72px rgba(0, 0, 0, 0.6);
+    --sombra-barra: 0 -10px 28px -10px rgba(0, 0, 0, 0.6);
+    --sombra-cab: 0 10px 24px -16px rgba(0, 0, 0, 0.6);
+    --sombra-pie: 0 -8px 16px -14px rgba(0, 0, 0, 0.55);
+    /* colores del dibujo que se pinta en lienzo (unifilar), para que siga al tema */
+    --uf-papel: #111826;
+    --uf-trazo-1: #ff6ac9;
+    --uf-trazo-2: #4fcf91;
+    --uf-caja: #7ea6f2;
+    --uf-red: rgba(142, 162, 255, 0.9);
+    --uf-red-nodo: rgba(142, 162, 255, 0.95);
+    --uf-red-txt: #c4cfff;
     --sombra: var(--elev-1);
     --anillo: 0 0 0 5px rgba(142, 162, 255, 0.28);
     --brillo-pagina: radial-gradient(900px 360px at 50% -120px, rgba(142, 162, 255, 0.1), transparent 70%);
@@ -159,6 +181,17 @@
   --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.3);
   --elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.35), 0 14px 32px rgba(0, 0, 0, 0.45);
   --elev-3: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.45), 0 28px 72px rgba(0, 0, 0, 0.6);
+  --sombra-barra: 0 -10px 28px -10px rgba(0, 0, 0, 0.6);
+  --sombra-cab: 0 10px 24px -16px rgba(0, 0, 0, 0.6);
+  --sombra-pie: 0 -8px 16px -14px rgba(0, 0, 0, 0.55);
+  /* colores del dibujo que se pinta en lienzo (unifilar), para que siga al tema */
+  --uf-papel: #111826;
+  --uf-trazo-1: #ff6ac9;
+  --uf-trazo-2: #4fcf91;
+  --uf-caja: #7ea6f2;
+  --uf-red: rgba(142, 162, 255, 0.9);
+  --uf-red-nodo: rgba(142, 162, 255, 0.95);
+  --uf-red-txt: #c4cfff;
   --sombra: var(--elev-1);
   --anillo: 0 0 0 5px rgba(142, 162, 255, 0.28);
   --brillo-pagina: radial-gradient(900px 360px at 50% -120px, rgba(142, 162, 255, 0.1), transparent 70%);
@@ -373,7 +406,6 @@ main { padding: 16px 24px 48px; max-width: 1540px; margin-inline: auto; }
   .hero-val { font-size: 40px; }
   .m-fila, .m-fila-lista { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .m-filas { grid-template-columns: minmax(0, 1fr); }
-}
 }
 
 /* -------------------------------------------------------------------------- totales */
@@ -1745,7 +1777,7 @@ textarea.campo-texto-largo { width: 100%; min-height: 36px; resize: none; overfl
     display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
     font: 600 15px var(--font-ui); text-align: left; color: var(--fg); cursor: pointer;
-    background: var(--surface); border: 0; border-top: 2px solid var(--accent); box-shadow: 0 -6px 18px rgba(8, 14, 30, 0.16);
+    background: var(--surface); border: 0; border-top: 2px solid var(--accent); box-shadow: var(--sombra-barra);
   }
   .barra-total .bt-n { color: var(--fg-2); font-weight: 500; white-space: nowrap; }
   .barra-total .bt-monto { flex: 1 1 auto; text-align: right; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1820,7 +1852,7 @@ h4, legend, .hero-et, .datos-sub, .avanzado > summary, .uf-grupo > summary, .ti-
 .barra {
   background: color-mix(in srgb, var(--surface) 84%, transparent);
   -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px);
-  border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 var(--line), 0 10px 24px -16px rgba(16, 24, 48, 0.25);
+  border-bottom: 1px solid var(--line); box-shadow: 0 1px 0 var(--line), var(--sombra-cab);
 }
 .marca-nombre { letter-spacing: 0.1em; }
 .marca-logo { filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--accent) 35%, transparent)); }
@@ -1936,7 +1968,7 @@ dialog { box-shadow: var(--elev-3), 0 0 0 1px var(--line); }
 dialog::backdrop { background: var(--velo); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 @media (min-width: 860px) { dialog { border-radius: var(--radio-lg); } }
 .dlg-cab { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border-bottom: 1px solid var(--line); padding-block: 16px; }
-.dlg-pie { background: var(--surface-2); border-top: 1px solid var(--line); box-shadow: 0 -8px 16px -14px rgba(16, 24, 48, 0.3); }
+.dlg-pie { background: var(--surface-2); border-top: 1px solid var(--line); box-shadow: var(--sombra-pie); }
 .dlg-prev { background: linear-gradient(160deg, var(--hero-tope), var(--surface-2) 70%); box-shadow: inset 0 0 0 1px var(--line); }
 .fam { transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease; box-shadow: var(--elev-1); }
 .fam.act { box-shadow: inset 0 0 0 1px var(--accent), var(--elev-1); }
@@ -1964,7 +1996,7 @@ fieldset, .avanzado, .uf-grupo { box-shadow: none; }
 .m-grupo-tit { font-weight: 600; }
 .m-rank-btn:hover { box-shadow: var(--elev-2); }
 .cg-bloque { box-shadow: var(--elev-1); }
-.barra-total:not([hidden]) { box-shadow: 0 -10px 28px -10px rgba(16, 24, 48, 0.28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.barra-total:not([hidden]) { box-shadow: var(--sombra-barra); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .barra-total .bt-monto { font-weight: 700; letter-spacing: -0.02em; color: var(--enfasis); }
 
 /* -------------------------------------------------------------------------- movimiento reducido */
@@ -1973,4 +2005,40 @@ fieldset, .avanzado, .uf-grupo { box-shadow: none; }
   .ti-fase, .ti-vista-btn, .ti-op, .ti-paso, .cad-herr, .cad-vista-btn, .ti-seg-btn, .ti-bloque, .m-rank-btn, .m-grupo > summary { transition: none; }
   .btn:hover, .btn:active, .btn-icono:active, .btn-texto:active, .partida:hover, .btn-primario:hover, .btn-primario:active,
   .ti-vista-btn:active, .ti-op:active, .ti-paso:active, .cad-herr:active { transform: none; }
+}
+
+/* ===== Fase 5 · pulido por pantalla ===== */
+/* Totales: más aire entre el renglón Subtotal · IVA y las fichas */
+.totales { gap: 20px; }
+.hero-sub { margin-top: 8px; }
+
+/* Cotización rápida: estado vacío del resultado */
+.rapida-vacia { justify-items: start; gap: 10px; padding: 24px; background: linear-gradient(180deg, var(--hero-tope), var(--surface) 70%); }
+.rapida-vacia p { max-width: 60ch; }
+.rapida-vacia-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.rapida-vacia-ico .ico { width: 22px; height: 22px; }
+.rapida-vacia .vacio-tit { font: 600 20px/1.2 var(--font-ui); letter-spacing: -0.01em; color: var(--fg); }
+.rapida-pasos { list-style: none; counter-reset: paso; display: grid; gap: 8px; margin: 2px 0; padding: 0; color: var(--fg); }
+.rapida-pasos li { counter-increment: paso; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.rapida-pasos li::before { content: counter(paso); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--surface-3); color: var(--fg-2); font: 600 12px var(--font-ui); }
+.rapida-vacia-calc { color: var(--fg-2); }
+
+/* Planos: la hoja en pantalla sin el negro duro; al imprimir se queda como estaba */
+@media screen {
+  .hoja { border-color: var(--line-strong); }
+  .hoja-cab { border-bottom-color: var(--line-strong); }
+  .hoja-pie { border-top-color: var(--line-strong); }
+  .pieza-marca { border-color: var(--fg-3); }
+}
+
+/* Celular: las barras de botones de cada pestaña en rejilla de dos columnas, botones del mismo alto y de a lo más dos renglones */
+@media (max-width: 719px) {
+  .planos-acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .planos-acc > .btn:only-child { grid-column: 1 / -1; }
+  .planos-acc .btn, .cg-acc .btn { min-height: 44px; padding: 6px 10px; font-size: 13.5px; line-height: 1.2; text-align: center; white-space: normal; text-wrap: balance; }
+  .planos-acc > .btn:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
+  .acciones.planos-acc .btn { flex: none; min-height: 44px; padding: 6px 10px; font-size: 13.5px; }
+  .cg-acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .cg-bloque-cab .cg-acc { justify-content: stretch; }
+  .cg-acc > .btn:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
 }

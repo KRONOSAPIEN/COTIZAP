@@ -373,8 +373,16 @@
     notaMang('Del catálogo de compras.');
     const cont = $('#rapida-resultado');
     if (e.D_mm === undefined && e.L_m === undefined) {
+      const unidadDiam = enPulgadas() ? 'pulgadas' : 'mm';
       W.reemplazar(cont, h('div', { class: 'tarjeta rapida-vacia' },
+        h('div', { class: 'rapida-vacia-ico' }, W.icono('info')),
+        h('h3', { class: 'vacio-tit' }, 'Aquí aparecerá el precio'),
         h('p', null, 'Capture el diámetro máximo y los metros hasta el punto más alejado.'),
+        h('ol', { class: 'rapida-pasos' },
+          h('li', null, h('span', null, h('b', null, 'Diámetro máximo'), ` del ducto, en ${unidadDiam}.`)),
+          h('li', null, h('span', null, h('b', null, 'Metros'), ' desde el equipo hasta el punto más alejado.')),
+          h('li', null, h('span', null, h('b', null, 'Opcional:'), ' días de fabricación e instalación, ménsulas, mangueras y viáticos.'))),
+        h('p', { class: 'rapida-vacia-calc' }, 'Con eso se calcula el desglose y el precio con IVA, a los precios de las tablas maestras.'),
         h('p', null, h('button', { type: 'button', class: 'btn btn-sec', id: 'rapida-ejemplo', onclick: ejemplo }, 'Probar con el arreglo unifilar: 11″ y 31 m')),
         h('p', { class: 'nota' }, `Regla: lámina en hojas enteras × ${M.rapida ? corto(M.rapida.factor_lamina) : '3'}, más las bridas según los metros, la mano de obra de los días, la utilidad y el IVA. Se cambia en Tablas maestras › Cotización rápida.`)));
       return;
