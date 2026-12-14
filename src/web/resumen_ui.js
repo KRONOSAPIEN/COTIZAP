@@ -89,7 +89,7 @@
       const d = await capacidadDescargas();
       if (!d || typeof d.save !== 'function') { W.toast(MENSAJES.noDisponible); return; }
       try {
-        await d.save({ filename: nombre, data: new TextEncoder().encode(datos) });
+        await d.save({ filename: nombre, data: new root.TextEncoder().encode(datos) });
         W.toast(MENSAJES.guardado(nombre));
       } catch (err) {
         const codigo = err && err.code;
