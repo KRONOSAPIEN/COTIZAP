@@ -4495,6 +4495,55 @@ const ok = (cond, msg) => {
       await p.context().close();
     }
   }
+  console.log('58) Movimiento: sin animaciones con movimiento reducido, pulso del total y diálogo usable al abrir');
+  {
+    // (a) movimiento reducido: ninguna transición ni animación en diálogo, aviso ni total
+    const p = await nuevaPagina();
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.click('#btn-agregar');
+    await p.waitForSelector('#dlg-partida[open]');
+    await p.evaluate(() => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = 'prueba'; document.querySelector('#toasts').append(t); });
+    const dur = await p.evaluate(() => {
+      const maxS = (v) => Math.max(...v.split(',').map((x) => parseFloat(x) || 0));
+      const r = {};
+      for (const sel of ['#dlg-partida', '#toasts .toast', '.hero-val']) {
+        const cs = getComputedStyle(document.querySelector(sel));
+        r[sel] = { t: maxS(cs.transitionDuration), a: cs.animationName === 'none' ? 0 : maxS(cs.animationDuration) };
+      }
+      const bd = getComputedStyle(document.querySelector('#dlg-partida'), '::backdrop');
+      r.backdrop = { t: maxS(bd.transitionDuration), a: bd.animationName === 'none' ? 0 : maxS(bd.animationDuration) };
+      return r;
+    });
+    ok(Object.values(dur).every((v) => v.t === 0 && v.a === 0), `con movimiento reducido el diálogo, el aviso y el total no tienen transición ni animación (${JSON.stringify(dur)})`);
+    await p.context().close();
+  }
+  {
+    // (b) el total cambia al instante a su valor final y el destello aparece y se quita
+    const p = await nuevaPagina();
+    const antes = await p.locator('.hero-val').innerText();
+    await p.fill('#c_descuento', '7');
+    await p.waitForFunction((t) => document.querySelector('.hero-val').textContent !== t, antes);
+    const inst = await p.evaluate(() => ({ txt: document.querySelector('.hero-val').textContent, pulso: !!document.querySelector('#totales .pulso-total') }));
+    ok(inst.txt !== antes, 'el total cambió de inmediato');
+    await p.waitForTimeout(250);
+    const fin = await p.evaluate(() => ({ txt: document.querySelector('.hero-val').textContent }));
+    ok(fin.txt === inst.txt, 'el texto del total no pasó por cifras intermedias');
+    ok(inst.pulso, 'el total muestra el destello al cambiar');
+    await p.waitForFunction(() => !document.querySelector('#totales .pulso-total'), null, { timeout: 2500 });
+    ok(true, 'el destello se quita solo');
+    await p.context().close();
+  }
+  {
+    // (c) el diálogo es usable de inmediato
+    const p = await nuevaPagina();
+    await p.click('#btn-agregar');
+    await p.waitForSelector('#dlg-partida[open]');
+    await p.fill('#f_cantidad', '7');
+    ok(await p.inputValue('#f_cantidad') === '7', 'al abrir el diálogo se puede capturar en el acto');
+    await p.click('#dlg-cancelar');
+    ok(await p.locator('#dlg-partida[open]').count() === 0, 'y cerrarlo es inmediato');
+    await p.context().close();
+  }
   console.log('59) Pulido por pantalla: barras de botones del celular, estado vacío de la cotización rápida y la hoja de planos');
   {
     // a) celular: los botones de cada barra caben, miden >= 44 px, tienen a lo más dos renglones y la página no se desliza de lado

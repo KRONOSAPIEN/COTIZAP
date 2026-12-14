@@ -320,7 +320,28 @@
       t.append(h('button', { type: 'button', class: 'btn-texto', onclick: () => { accion.fn(); t.remove(); } }, accion.texto));
     }
     cont.append(t);
-    setTimeout(() => t.remove(), accion ? 8000 : 4500);
+    setTimeout(() => { // sale con un fundido corto; con movimiento reducido se quita al instante
+      if (!t.isConnected) return;
+      if (sinMovimiento()) { t.remove(); return; }
+      t.classList.add('toast-sale');
+      setTimeout(() => t.remove(), 180);
+    }, accion ? 8000 : 4500);
+  }
+
+  /** ¿El usuario pidió menos movimiento? Las animaciones sólo son adorno: nada espera a que terminen. */
+  function sinMovimiento() {
+    return typeof root.matchMedia === 'function' && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** Un destello breve en `el` (clase .pulso-total); el texto ya está en su valor final, no se anima. */
+  function pulsar(el) {
+    if (!el || sinMovimiento()) return;
+    el.classList.remove('pulso-total');
+    void el.offsetWidth; // reinicia la animación si ya estaba corriendo
+    el.classList.add('pulso-total');
+    const quitar = () => el.classList.remove('pulso-total');
+    el.addEventListener('animationend', quitar, { once: true });
+    setTimeout(quitar, 900);
   }
 
   function tile(etiqueta, valor, sub, clase) {
@@ -633,6 +654,7 @@
     const ul = $('#lista-partidas');
     const ps = estado.cot.partidas;
     if (!ps.length) {
+      estado.idsVistos = new Set();
       reemplazar(ul, h('li', { class: 'vacio' },
         h('p', { class: 'vacio-tit' }, 'Todavía no hay partidas'),
         h('p', null, 'Agregue tramos rectos, codos, reducciones, transiciones, injertos o piezas compradas. El precio se calcula mientras captura.'),
@@ -643,7 +665,11 @@
     }
     // las UNION de los armados aceptados van al final de los resultados, después de las partidas del usuario
     const unidas = estado.res.partidas.slice(ps.length).filter((f) => f.entrada && f.entrada.armado_id).map((f) => W.armadosUI.filaUnion(f));
-    reemplazar(ul, ps.map(filaPartida), unidas, (estado.res.automaticas || []).map(filaAutomatica));
+    const vistas = estado.idsVistos;
+    estado.idsVistos = new Set(ps.map((p) => p.id));
+    const filas = ps.map(filaPartida);
+    if (vistas) filas.forEach((li) => { if (!vistas.has(li.dataset.id)) li.classList.add('partida-nueva'); });
+    reemplazar(ul, filas, unidas, (estado.res.automaticas || []).map(filaAutomatica));
   }
 
   /** La partida que agrega el cálculo (el sobrante de comprar piezas enteras): se ve en la lista pero no se edita aquí. */
@@ -724,6 +750,8 @@
     const resumen = [`Subtotal ${W.mxn(T.subtotal)}`];
     if (T.descuento > 0) resumen.push(`Descuento ${pctCorto(T.descuento_pct)} −${W.mxn(T.descuento)}`);
     resumen.push(`IVA ${pctCorto(T.iva_pct)} ${W.mxn(T.iva)}`);
+    const totalAnterior = estado.totalMostrado;
+    estado.totalMostrado = W.mxn(T.total);
     reemplazar(cont,
       h('div', { class: 'hero' },
         h('div', { class: 'hero-et' }, 'Total con IVA'),
@@ -740,6 +768,7 @@
       auto > 0 ? h('p', { class: 'nota' }, W.icono('info'), `Incluye ${W.mxn(auto)} por el material sobrante de comprar piezas enteras (hojas, barras, tornillos y envases completos).`) : null,
       T.venta ? ventaResumen(T) : null,
       ok.length ? barraComposicion(composicion(ok), 'De qué se compone el precio') : null);
+    if (totalAnterior !== undefined && totalAnterior !== estado.totalMostrado) pulsar($('#totales .hero-val'));
     actualizarBarraTotal(T);
   }
 
@@ -751,7 +780,11 @@
     if (T) {
       const n = T.n_partidas_ok;
       $('#bt-n').textContent = `${n} ${n === 1 ? 'partida' : 'partidas'}`;
-      $('#bt-monto').textContent = W.mxn(T.total);
+      const monto = $('#bt-monto');
+      const antes = monto.textContent;
+      monto.textContent = W.mxn(T.total);
+      if (antes && antes !== monto.textContent && barraTotal.visto) pulsar(monto);
+      barraTotal.visto = true;
       btn.setAttribute('aria-label', `Ir al total: ${W.mxn(T.total)} con IVA`);
     }
     const hayDialogo = $$('dialog').some((d) => d.open);
