@@ -1974,3 +1974,27 @@ fieldset, .avanzado, .uf-grupo { box-shadow: none; }
   .btn:hover, .btn:active, .btn-icono:active, .btn-texto:active, .partida:hover, .btn-primario:hover, .btn-primario:active,
   .ti-vista-btn:active, .ti-op:active, .ti-paso:active, .cad-herr:active { transform: none; }
 }
+
+/* ===== Fase 4 · movimiento ===== */
+/* Breve y con salida suave; sólo opacidad, transform, sombra y fondo. Nada espera a que termine (no bloquea clics ni captura). */
+@keyframes f4-dlg-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes f4-velo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes f4-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes f4-slide-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes f4-toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes f4-toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px); } }
+@keyframes f4-pulso { 0% { background-color: transparent; box-shadow: 0 0 0 0 transparent; } 25% { background-color: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); } 100% { background-color: transparent; box-shadow: 0 0 0 0 transparent; } }
+
+dialog[open] { animation: f4-dlg-in 0.2s ease-out; }
+dialog[open]::backdrop { animation: f4-velo-in 0.2s ease-out; }
+.panel:not([hidden]) { animation: f4-fade-in 0.15s ease-out; }
+details[open] > :not(summary) { animation: f4-slide-in 0.18s ease-out; }
+.toast { animation: f4-toast-in 0.18s ease-out; }
+.toast.toast-sale { animation: f4-toast-out 0.16s ease-in forwards; pointer-events: none; }
+.partida-nueva { animation: f4-slide-in 0.18s ease-out; }
+.pulso-total { border-radius: 8px; animation: f4-pulso 0.55s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open], dialog[open]::backdrop, .panel:not([hidden]), details[open] > :not(summary), .toast, .toast.toast-sale, .partida-nueva, .pulso-total { animation: none; }
+  dialog, dialog *, .toast, .hero-val, #bt-monto, .panel { transition: none; }
+}
