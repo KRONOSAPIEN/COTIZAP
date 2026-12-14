@@ -4276,6 +4276,102 @@ const ok = (cond, msg) => {
     ok(cortados.length === 0, `a 390 px ningún menú corta su texto${cortados.length ? `: ${cortados.slice(0, 4).join(' | ')}` : ''}`);
     await p.context().close();
   }
+  console.log('56) Copiar resumen y Exportar CSV: el texto y el archivo salen de la propuesta (mismas filas, mismo total), con y sin portapapeles');
+  {
+    const totalPantalla = (pg) => pg.evaluate(() => {
+      const kv = [...document.querySelectorAll('#propuesta .prop-tot .kv')].find((k) => k.querySelector('dt').textContent === 'Total');
+      return Number(kv.querySelector('dd').textContent.replace(/[^\d.]/g, ''));
+    });
+    const leerDescarga = async (dl) => {
+      const rs = await dl.createReadStream();
+      const trozos = [];
+      for await (const t of rs) trozos.push(t);
+      return Buffer.concat(trozos);
+    };
+
+    // a) con el portapapeles concedido: aviso «Resumen copiado» y el texto copiado trae el total de la pantalla
+    const p = await nuevaPagina({ permissions: ['clipboard-read', 'clipboard-write'] });
+    ok(await p.locator('#btn-copiar-resumen').isEnabled() && await p.locator('#btn-csv-resumen').isEnabled(), 'con partidas los dos botones están activos');
+    const total = await totalPantalla(p);
+    await p.click('#btn-copiar-resumen');
+    await p.waitForSelector('#toasts .toast:has-text("Resumen copiado")', { timeout: 4000 }).catch(() => null);
+    ok(await p.locator('#toasts .toast', { hasText: 'Resumen copiado' }).count() === 1, 'avisa «Resumen copiado»');
+    ok(!(await p.locator('#dlg-resumen').evaluate((d) => d.open)), 'y no abre el diálogo');
+    const copiado = await p.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+    const mT = /^Total: \$([\d,]+\.\d{2})$/m.exec(copiado);
+    ok(!!mT && Number(mT[1].replace(/,/g, '')) === total, `el texto copiado trae el total de la pantalla (${mT ? mT[1] : 'sin total'} = ${total})`);
+    ok(copiado.startsWith('Cotización'), 'empieza con «Cotización»');
+    ok(copiado.split('\n').length <= 40, `cabe en 40 renglones (${copiado.split('\n').length})`);
+
+    // b) el CSV: nombre cotizap-<fecha>.csv, BOM, mismas filas que la propuesta y mismo total
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#btn-csv-resumen')]);
+    ok(/^cotizap-\d{4}-\d{2}-\d{2}\.csv$/.test(dl.suggestedFilename()), `el archivo se llama ${dl.suggestedFilename()}`);
+    const buf = await leerDescarga(dl);
+    ok(buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF, 'el CSV empieza con BOM UTF-8');
+    const fcsv = buf.toString('utf8').replace(/^﻿/, '').trim().split('\r\n');
+    const nProp = await p.locator('#propuesta tbody tr').count();
+    ok(fcsv.length === nProp + 6, `el CSV tiene las ${nProp} filas de la propuesta más encabezado y 5 de totales (${fcsv.length})`);
+    const fTotal = fcsv[fcsv.length - 1];
+    ok(/^,"Total",,,\d+\.\d{2}$/.test(fTotal) && Math.abs(Number(fTotal.split(',')[4]) - total) < 0.01, `el total del CSV (${fTotal}) es el de la pantalla (${total})`);
+    ok(fcsv[0] === '"Partida","Descripción","Cantidad","Precio unitario","Importe (sin IVA)"', 'encabezado con acento intacto');
+    ok(await p.locator('#toasts .toast', { hasText: 'CSV guardado' }).count() >= 1, 'avisa «CSV guardado»');
+    await p.context().close();
+
+    // c) con el portapapeles negado: el diálogo trae el texto seleccionado, con «Copiar» y «Cerrar»
+    const n = await nuevaPagina({}, (ctx) => ctx.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('bloqueado')) } });
+    }));
+    const totalN = await totalPantalla(n);
+    await n.click('#btn-copiar-resumen');
+    await n.waitForSelector('#dlg-resumen[open]', { timeout: 4000 });
+    const d = await n.evaluate(() => { const a = document.querySelector('#resumen-texto'); return { v: a.value, ro: a.readOnly, ini: a.selectionStart, fin: a.selectionEnd, foco: document.activeElement === a }; });
+    ok(d.ro && d.ini === 0 && d.fin === d.v.length && d.v.length > 50, 'el diálogo muestra el texto en un área de sólo lectura, seleccionado');
+    ok(d.foco, 'y con el foco');
+    const mD = /^Total: \$([\d,]+\.\d{2})$/m.exec(d.v);
+    ok(!!mD && Number(mD[1].replace(/,/g, '')) === totalN, 'con el total de la pantalla');
+    ok(await n.locator('#resumen-copiar').isVisible() && await n.locator('#resumen-cerrar').isVisible(), 'trae «Copiar» y «Cerrar»');
+    await n.click('#resumen-cerrar');
+    ok(!(await n.locator('#dlg-resumen').evaluate((x) => x.open)), '«Cerrar» lo cierra');
+    // sin partidas calculadas los botones se desactivan, con su razón
+    await n.click('#btn-nueva');
+    ok(await n.locator('#btn-copiar-resumen').isDisabled() && await n.locator('#btn-csv-resumen').isDisabled(), 'sin partidas los dos botones se desactivan');
+    ok(/partida/.test(await n.locator('#btn-csv-resumen').getAttribute('title')), 'y dicen por qué en su título');
+    await n.context().close();
+
+    // d) en el artefacto el CSV se guarda con la capacidad `downloads` y los rechazos se avisan como en la lista en PDF
+    const artefacto = (modo) => (ctx) => ctx.addInitScript((m) => {
+      window.COTIZAP_ENTORNO_ARTIFACT = true;
+      window.__descargas = [];
+      window.claude = {
+        use: async (nombre) => {
+          if (nombre !== 'downloads' || m === 'sin') return null;
+          return { save: async (a) => { window.__descargas.push({ filename: a.filename, bom: a.data[0] === 0xEF && a.data[1] === 0xBB && a.data[2] === 0xBF }); if (m === 'declined') throw { code: 'declined' }; } };
+        },
+      };
+    }, modo);
+    const a = await nuevaPagina({}, artefacto('ok'));
+    let bajo = false;
+    a.on('download', () => { bajo = true; });
+    await a.click('#btn-csv-resumen');
+    await a.waitForFunction(() => window.__descargas.length === 1, null, { timeout: 4000 }).catch(() => null);
+    const gs = await a.evaluate(() => window.__descargas);
+    ok(gs.length === 1 && /^cotizap-.*\.csv$/.test(gs[0].filename) && gs[0].bom && !bajo, 'en el artefacto guarda con save({ filename, data }) y sin enlace de descarga');
+    await a.context().close();
+    for (const [modo, re] of [['declined', /Descarga cancelada/], ['sin', /no se puede descargar el CSV/]]) {
+      const r = await nuevaPagina({}, artefacto(modo));
+      await r.click('#btn-csv-resumen');
+      await r.waitForSelector('#toasts .toast', { timeout: 4000 }).catch(() => null);
+      ok(re.test(await r.locator('#toasts').innerText()), `en el artefacto, «${modo}» avisa sin error`);
+      await r.context().close();
+    }
+
+    // e) en el celular: los botones miden 44 px y la pantalla no se desborda
+    const m = await nuevaPagina({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const medidas = await m.evaluate(() => ['#btn-copiar-resumen', '#btn-csv-resumen'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.height), Math.round(r.right)]; }));
+    ok(medidas.every(([h, der]) => h >= 44 && der <= 390), `a 390 px los botones miden ${medidas.map((x) => x[0]).join(' y ')} px y caben en la pantalla`);
+    ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sin desbordamiento horizontal');
+    await m.context().close();
+  }
   ok(errores.length === 0, `sin errores de consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
   await browser.close();
   console.log(fallos ? `\n${fallos} verificación(es) fallaron` : '\nTodas las verificaciones pasaron');

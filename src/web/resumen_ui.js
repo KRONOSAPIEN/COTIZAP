@@ -52,6 +52,7 @@
     area.value = t;
     if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
     area.focus(); area.select();
+    area.scrollTop = 0; // al seleccionar todo el área baja al final: se vuelve al inicio
   }
 
   async function copiarResumen() {
