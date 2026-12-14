@@ -112,6 +112,7 @@
         <div id="detalle" class="tarjeta detalle"></div>
       </aside>
     </div>
+    <button type="button" class="barra-total" id="barra-total" hidden><span class="bt-n" id="bt-n"></span><span class="bt-monto" id="bt-monto"></span><span class="bt-ir" aria-hidden="true">Ver total ↓</span></button>
   </section>
 
   <section id="panel-rapida" class="panel" role="tabpanel" aria-labelledby="tab-rapida" hidden>
@@ -284,6 +285,7 @@
     </div>
     <footer class="dlg-pie">
       <button type="button" class="btn btn-sec" id="dlg-cancelar">Cancelar</button>
+      <button type="button" class="btn btn-sec" id="dlg-guardar-otra" title="Guardar esta partida y abrir otra con el mismo material, calibre, unión y diámetro (Ctrl+Intro)">Guardar y agregar otra</button>
       <button type="submit" class="btn btn-primario" id="dlg-guardar">Agregar partida</button>
     </footer>
   </form>

@@ -740,6 +740,45 @@
       auto > 0 ? h('p', { class: 'nota' }, W.icono('info'), `Incluye ${W.mxn(auto)} por el material sobrante de comprar piezas enteras (hojas, barras, tornillos y envases completos).`) : null,
       T.venta ? ventaResumen(T) : null,
       ok.length ? barraComposicion(composicion(ok), 'De qué se compone el precio') : null);
+    actualizarBarraTotal(T);
+  }
+
+  /* El total siempre a la vista en el celular: una barra fija abajo con las mismas cifras del panel de totales (las toma de él, sin recalcular) */
+  const barraTotal = { visiblePanel: false };
+  function actualizarBarraTotal(T) {
+    const btn = $('#barra-total');
+    if (!btn) return;
+    if (T) {
+      const n = T.n_partidas_ok;
+      $('#bt-n').textContent = `${n} ${n === 1 ? 'partida' : 'partidas'}`;
+      $('#bt-monto').textContent = W.mxn(T.total);
+      btn.setAttribute('aria-label', `Ir al total: ${W.mxn(T.total)} con IVA`);
+    }
+    const hayDialogo = $$('dialog').some((d) => d.open);
+    const mostrar = estado.tab === 'cotizacion' && !barraTotal.visiblePanel && !hayDialogo && estado.cot.partidas.length > 0;
+    btn.hidden = !mostrar;
+    document.body.classList.toggle('con-barra-total', mostrar);
+  }
+
+  function enlazarBarraTotal() {
+    const btn = $('#barra-total');
+    const cab = $('.barra');
+    if (cab && typeof root.ResizeObserver === 'function') { // el panel pegajoso de escritorio se ancla debajo del encabezado, sea cual sea su alto
+      new root.ResizeObserver(() => document.documentElement.style.setProperty('--alto-barra', `${Math.round(cab.getBoundingClientRect().height)}px`)).observe(cab);
+    }
+    btn.addEventListener('click', () => {
+      $('#totales').scrollIntoView({ block: 'start', behavior: root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    if (typeof root.IntersectionObserver === 'function') {
+      new root.IntersectionObserver((es) => { // el panel de totales a la vista: la barra sobra
+        barraTotal.visiblePanel = es[es.length - 1].isIntersecting;
+        if (estado.res) actualizarBarraTotal();
+      }, { threshold: 0.15 }).observe($('#totales'));
+    }
+    if (typeof root.MutationObserver === 'function') {
+      const mo = new root.MutationObserver(() => { if (estado.res) actualizarBarraTotal(); });
+      $$('dialog').forEach((d) => mo.observe(d, { attributes: true, attributeFilter: ['open'] }));
+    }
   }
 
   /** La venta pactada contra lo calculado: lo que se gana (o pierde) y si cubre el precio mínimo. */
@@ -1569,14 +1608,13 @@
     if (k === dlg.familia) return;
     const previo = leerDialogo();
     const nuevo = W.partidaNueva(k);
-    // De una familia de lámina a otra se conservan el material y el proceso; a una que no es de lámina, sólo descripción y cantidad
-    ['descripcion', 'cantidad', 'material_id', 'calibre', 'espesor_mm', 'ref_diametro', 'tipo_union', 'bridas_aparte', 'clase_sellado', 'pintura', 'ubicacion', 'servicio', 'riesgo', 'caras_pintadas', 'proceso_corte', 'merma_pct', 'subcontratos', 'omitir_operaciones'].forEach((c) => {
-      if (previo[c] !== undefined && (['descripcion', 'cantidad'].includes(c) || (esLamina(k) && esLamina(dlg.familia)))) nuevo[c] = previo[c];
-    });
+    // Descripción y cantidad siempre; el contexto (material y proceso entre familias de lámina, diámetros y sección) sólo si la familia nueva lo define
+    ['descripcion', 'cantidad'].forEach((c) => { if (previo[c] !== undefined) nuevo[c] = previo[c]; });
+    Object.assign(nuevo, W.contextoDe(previo, k));
     if (k === 'BRIDA') delete nuevo.tipo_union; // las bridas sueltas siempre son bridadas
-    if (k === 'UNION') { nuevo.tipo_union = 'LISO'; delete nuevo.bridas_aparte; } // la unión no lleva bridas
     if (nuevo.espesor_mm > 0) nuevo.calibre = 'PROPIO';
     if (nuevo.calibre !== undefined) nuevo.calibre = String(nuevo.calibre);
+    if (nuevo.caras_pintadas !== undefined) nuevo.caras_pintadas = String(nuevo.caras_pintadas);
     dlg.familia = k;
     dlg.valores = nuevo;
     renderFamilias();
@@ -1663,7 +1701,8 @@
     $$('#dlg-prev .pl-cotas[data-campo]').forEach((g) => g.classList.toggle('activa', g.dataset.campo === campo));
   }
 
-  function abrirDialogo(id) {
+  /** `previa`: la partida recién guardada con «Guardar y agregar otra»; la nueva parte de su familia y de su contexto. */
+  function abrirDialogo(id, previa) {
     const dialogo = $('#dlg-partida');
     dlg.id = id;
     let p;
@@ -1680,18 +1719,31 @@
       if (p.caras_pintadas !== undefined) p.caras_pintadas = String(p.caras_pintadas);
       if (p.familia === 'SOPORTE' && !p.cantidad_modo) p.cantidad_modo = 'MANUAL'; // una partida de antes de la cantidad automática sigue con la suya
     } else {
-      dlg.familia = 'RECTO';
-      p = W.partidaNueva('RECTO');
+      dlg.familia = previa && W.CAMPOS[previa.familia] && !W.FAMILIAS_RETIRADAS.some(([k]) => k === previa.familia) ? previa.familia : 'RECTO';
+      p = W.partidaNueva(dlg.familia);
+      if (previa) {
+        Object.assign(p, W.contextoDe(previa, dlg.familia));
+        if (p.espesor_mm > 0) p.calibre = 'PROPIO';
+        if (p.calibre !== undefined) p.calibre = String(p.calibre);
+        if (p.caras_pintadas !== undefined) p.caras_pintadas = String(p.caras_pintadas);
+      }
     }
     dlg.valores = p;
     $('#dlg-titulo').textContent = id ? 'Editar partida' : 'Nueva partida';
     $('#dlg-guardar').textContent = id ? 'Guardar cambios' : 'Agregar partida';
+    $('#dlg-guardar').title = id ? 'Guardar cambios (Ctrl+Intro)' : '';
+    $('#dlg-guardar-otra').hidden = !!id;
     $('#dlg-unidad-diam').value = estado.cot.unidad_diam;
     $('#dlg-unidad-long').value = estado.cot.unidad_long;
     renderFamilias();
     renderCamposDialogo();
     actualizarPreview();
     if (typeof dialogo.showModal === 'function') dialogo.showModal(); else dialogo.setAttribute('open', '');
+    if (previa) { // encadenada: el cursor va al primer dato que cambia de una pieza a otra (no al contexto que ya viene)
+      const campo = W.CAMPOS[dlg.familia].find((c) => ['dim', 'num', 'int'].includes(c.tipo) && p[c.id] === undefined && !c.grupo && $(`#f_${c.id}`) && !$(`#f_${c.id}`).closest('.campo').hidden);
+      const el = campo ? $(`#f_${campo.id}`) : $('#f_cantidad');
+      if (el) el.focus();
+    }
   }
 
   function cerrarDialogo() {
@@ -1723,12 +1775,13 @@
       }
       delegar();
     });
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
+    /** Guarda lo capturado (con la misma validación); con `otra`, una partida nueva se vuelve a abrir con el contexto de la que se guardó. */
+    const guardar = (otra) => {
       const p = leerDialogo();
       actualizarPreview();
       if (dlg.error) { $('#dlg-prev').scrollIntoView({ block: 'nearest' }); return; }
-      if (dlg.id) {
+      const editando = !!dlg.id;
+      if (editando) {
         const i = estado.cot.partidas.findIndex((x) => x.id === dlg.id);
         const original = estado.cot.partidas[i];
         // una pieza del croquis editada a mano sigue siendo esa pieza: al actualizar el unifilar se avisa antes de reemplazarla
@@ -1750,7 +1803,18 @@
       persistir();
       cerrarDialogo();
       render();
-      toast(dlg.id ? 'Partida actualizada' : 'Partida agregada');
+      if (otra && !editando) {
+        abrirDialogo(null, p);
+        toast('Partida guardada · siguiente lista');
+      } else toast(editando ? 'Partida actualizada' : 'Partida agregada');
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); guardar(false); });
+    $('#dlg-guardar-otra').addEventListener('click', () => guardar(true));
+    // Ctrl/⌘ + Intro: guardar y seguir con otra (partida nueva) o guardar los cambios (al editar)
+    form.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.isComposing) return;
+      e.preventDefault();
+      guardar(!dlg.id);
     });
     $('#dlg-cancelar').addEventListener('click', cerrarDialogo);
     $('#dlg-cerrar').addEventListener('click', cerrarDialogo);
@@ -1900,7 +1964,7 @@
     if (t === 'planos' && W.planosUI) W.planosUI.render();
     if (t === 'rapida' && W.rapidaUI) W.rapidaUI.render();
     if (W.trazadoUI) W.trazadoUI.render(); // se monta una vez; sólo pinta cuando su pestaña se ve
-    if (estado.res) renderAvisos();
+    if (estado.res) { renderAvisos(); actualizarBarraTotal(); }
     const el = destino ? $(destino) : null;
     if (el) el.scrollIntoView({ block: 'start', behavior: root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
@@ -1947,6 +2011,7 @@
   function iniciar() {
     cargarEstado();
     $('#btn-agregar').addEventListener('click', () => abrirDialogo(null));
+    enlazarBarraTotal();
     $('#btn-nueva').addEventListener('click', () => {
       estado.cot = cotizacionVacia();
       estado.sel = null;

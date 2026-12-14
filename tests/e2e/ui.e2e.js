@@ -4372,6 +4372,129 @@ const ok = (cond, msg) => {
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sin desbordamiento horizontal');
     await m.context().close();
   }
+  console.log('57) El total siempre a la vista (barra fija en el celular, panel pegajoso en escritorio) y «Guardar y agregar otra» con el contexto de la partida anterior');
+  {
+    const abrirPedido = (pg) => pg.evaluate(() => { window.COTIZAP.web.abrirCotizacion(window.COTIZAP.ejemplos.pedidoDucteria(), 'pedido'); });
+    const visible = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; }, sel);
+    const dimsPanel = (pg) => pg.evaluate(() => { const r = document.querySelector('#totales').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: window.innerHeight }; });
+    // --- celular
+    {
+      const p = await nuevaPagina({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await abrirPedido(p);
+      await p.waitForTimeout(400);
+      ok(await visible(p, '#barra-total'), 'celular: la barra del total se ve con la lista larga (el panel de totales queda abajo)');
+      const heroTxt = await p.locator('#totales .hero-val').innerText();
+      const monto = await p.locator('#bt-monto').innerText();
+      ok(monto === heroTxt, `la barra muestra el mismo total que el panel (${monto})`);
+      const nPanel = (await p.locator('#totales .tile').first().locator('.tile-sub').innerText()).match(/(\d+) partidas?/);
+      ok(nPanel && (await p.locator('#bt-n').innerText()) === `${nPanel[1]} partidas`, `y la misma cuenta de partidas (${nPanel && nPanel[1]})`);
+      ok((await p.locator('#barra-total').getAttribute('aria-label')) === `Ir al total: ${heroTxt} con IVA` && !(await p.locator('#barra-total').getAttribute('aria-live')), 'es un botón con su aria-label y sin aria-live');
+      const geo = await p.evaluate(() => {
+        const b = document.querySelector('#barra-total').getBoundingClientRect();
+        const m = document.querySelector('#bt-monto');
+        return { bottom: b.bottom, h: window.innerHeight, ancho: b.width, w: window.innerWidth, lineas: m.getBoundingClientRect().height / parseFloat(getComputedStyle(m).lineHeight || '20'), ws: getComputedStyle(m).whiteSpace, tab: getComputedStyle(m).fontVariantNumeric, sw: document.documentElement.scrollWidth };
+      });
+      ok(Math.abs(geo.bottom - geo.h) < 1.5 && geo.ancho >= geo.w - 1, 'la barra está pegada al borde inferior y ocupa todo el ancho');
+      ok(geo.ws === 'nowrap' && geo.tab.includes('tabular-nums') && geo.sw <= 390, 'el monto va en un renglón, con cifras tabulares y sin desborde horizontal');
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.waitForTimeout(150);
+      await p.evaluate(() => window.scrollBy(0, 1200));
+      await p.waitForTimeout(250);
+      ok(await visible(p, '#barra-total'), 'sigue a la vista después de recorrer las partidas');
+      await p.click('#barra-total');
+      await p.waitForFunction(() => { const r = document.querySelector('#totales').getBoundingClientRect(); return r.top >= -2 && r.top < window.innerHeight / 2; }, null, { timeout: 5000 }).catch(() => {});
+      await p.waitForTimeout(500);
+      const pd = await dimsPanel(p);
+      ok(pd.top >= -2 && pd.top < pd.h * 0.6, 'al tocarla baja suavemente al panel de totales');
+      ok(!(await visible(p, '#barra-total')), 'y con los totales a la vista la barra se oculta');
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await p.waitForTimeout(300);
+      const ultimo = await p.evaluate(() => { const ds = document.querySelector('#detalle').getBoundingClientRect(); return ds.bottom <= window.innerHeight + 1; });
+      ok(ultimo, 'al final de la página el último contenido llega a verse completo');
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.waitForTimeout(300);
+      ok(await visible(p, '#barra-total'), 'al volver arriba reaparece');
+      await p.click('#btn-agregar');
+      await p.waitForSelector('#dlg-partida[open]');
+      await p.waitForTimeout(150);
+      ok(!(await visible(p, '#barra-total')), 'con un diálogo abierto la barra no se ve');
+      await p.click('#dlg-cancelar');
+      await p.waitForTimeout(150);
+      ok(await visible(p, '#barra-total'), 'al cerrarlo vuelve');
+      await p.click('#tab-planos');
+      await p.waitForTimeout(150);
+      ok(!(await visible(p, '#barra-total')), 'fuera de la cotización detallada no aparece');
+      await p.context().close();
+    }
+    // --- escritorio
+    {
+      const p = await nuevaPagina();
+      await abrirPedido(p);
+      await p.waitForTimeout(400);
+      ok(!(await visible(p, '#barra-total')), 'escritorio: no hay barra inferior (el panel ya está al lado)');
+      const medir = () => p.evaluate(() => {
+        const g = (s) => document.querySelector(s).getBoundingClientRect();
+        const l = g('.col-lista'); const d = g('.col-der'); const b = g('.barra');
+        return { lIzq: l.left, lAncho: l.width, dIzq: d.left, dAncho: d.width, dTop: d.top, dBottom: d.bottom, lRight: l.right, bBottom: b.bottom, h: window.innerHeight, alto: document.documentElement.scrollHeight };
+      });
+      const a = await medir();
+      await p.evaluate(() => window.scrollBy(0, 1800));
+      await p.waitForTimeout(300);
+      const b = await medir();
+      ok(b.dTop >= b.bBottom - 1 && b.dTop < b.h && b.dBottom <= b.h + 1, `el panel de totales se queda a la vista al recorrer la lista (arriba ${Math.round(b.dTop)} px, debajo del encabezado en ${Math.round(b.bBottom)} px)`);
+      ok(b.lRight <= b.dIzq + 0.5 && Math.abs(a.lIzq - b.lIzq) < 0.5 && Math.abs(a.lAncho - b.lAncho) < 0.5 && Math.abs(a.dAncho - b.dAncho) < 0.5 && Math.abs(a.alto - b.alto) < 2, 'la lista y el panel no se encimen y la página no se mueve');
+      ok((await p.locator('#totales .hero-val').innerText()).startsWith('$') && await p.locator('#totales .hero-val').isVisible(), 'el total con IVA sigue visible');
+      await p.context().close();
+    }
+    // --- guardar y agregar otra
+    {
+      const p = await nuevaPagina();
+      await p.click('#btn-nueva');
+      await p.click('#btn-agregar');
+      await p.waitForSelector('#dlg-partida[open]');
+      ok(await p.locator('#dlg-guardar-otra').isVisible() && /Ctrl\+Intro/.test(await p.locator('#dlg-guardar-otra').getAttribute('title')), 'una partida nueva ofrece «Guardar y agregar otra» con su atajo en el título');
+      await p.locator('#dlg-familias .fam', { hasText: 'Codo' }).first().click();
+      await p.fill('#f_D_mm', '5');
+      await p.selectOption('#f_material_id', 'GALVANIZADO');
+      await p.selectOption('#f_calibre', '22');
+      await p.selectOption('#f_bridas_aparte', 'true');
+      await p.fill('#f_cantidad', '4');
+      await p.fill('#f_descripcion', 'Codo de prueba');
+      await p.click('#dlg-guardar-otra');
+      await p.waitForTimeout(250);
+      ok(await p.locator('#lista-partidas .partida:not(.partida-auto)').count() === 1, 'guarda la primera partida');
+      ok(await p.locator('#dlg-partida[open]').count() === 1 && (await p.locator('#dlg-titulo').innerText()) === 'Nueva partida', 'y abre otra partida nueva');
+      ok((await p.locator('#toasts').innerText()).includes('Partida guardada · siguiente lista'), 'con el aviso «Partida guardada · siguiente lista»');
+      ok(await p.locator('#dlg-familias .fam[aria-checked="true"]').innerText() === 'Codo', 'arranca en la misma familia');
+      const ctx = await p.evaluate(() => ({ D: document.querySelector('#f_D_mm').value, mat: document.querySelector('#f_material_id').value, cal: document.querySelector('#f_calibre').value, br: document.querySelector('#f_bridas_aparte').value, cant: document.querySelector('#f_cantidad').value, desc: document.querySelector('#f_descripcion').value, tu: document.querySelector('#f_tipo_union').value }));
+      ok(ctx.D === '5' && ctx.mat === 'GALVANIZADO' && ctx.cal === '22' && ctx.br === 'true' && ctx.tu === 'BRIDADO', `trae el contexto (Ø${ctx.D}″, ${ctx.mat}, cal. ${ctx.cal}, bridas de otra partida)`);
+      ok(ctx.cant === '1' && ctx.desc === '', 'pero la cantidad vuelve a 1 y la descripción queda vacía');
+      // cambiar de familia dentro del diálogo lleva el mismo contexto
+      await p.locator('#dlg-familias .fam', { hasText: 'Tramo recto' }).first().click();
+      const ctx2 = await p.evaluate(() => ({ D: document.querySelector('#f_D_mm').value, mat: document.querySelector('#f_material_id').value, cal: document.querySelector('#f_calibre').value, br: document.querySelector('#f_bridas_aparte').value, L: document.querySelector('#f_L_mm').value }));
+      ok(ctx2.D === '5' && ctx2.mat === 'GALVANIZADO' && ctx2.cal === '22' && ctx2.br === 'true' && ctx2.L === '3000', 'al cambiar a «Tramo recto» el diámetro y el material pasan y la longitud queda en la de una pieza nueva');
+      await p.locator('#dlg-familias .fam', { hasText: 'Reducción' }).first().click();
+      ok(await p.locator('#f_D_mm').count() === 0 && (await p.inputValue('#f_D1_mm')) === '5' && await p.inputValue('#f_material_id') === 'GALVANIZADO', 'en «Reducción» el diámetro pasa a D1 y no se inventa un D_mm');
+      await p.locator('#dlg-familias .fam', { hasText: 'Tramo recto' }).first().click();
+      await p.fill('#f_L_mm', '1200');
+      await p.focus('#f_L_mm');
+      await p.keyboard.press('Control+Enter');
+      await p.waitForTimeout(250);
+      ok(await p.locator('#lista-partidas .partida:not(.partida-auto)').count() === 2 && await p.locator('#dlg-partida[open]').count() === 1, 'Ctrl+Intro guarda y abre la siguiente');
+      ok(await p.inputValue('#f_D_mm') === '5' && await p.inputValue('#f_L_mm') === '3000' && await p.locator('#dlg-familias .fam[aria-checked="true"]').innerText() === 'Tramo recto', 'la siguiente es otro tramo recto con el mismo diámetro y sin la longitud anterior');
+      await p.click('#dlg-cancelar');
+      const guardado = await p.evaluate(() => JSON.parse(window.localStorage.getItem('cotizap.cotizacion.v1')).partidas);
+      ok(guardado.length === 2 && guardado[0].cantidad === 4 && guardado[1].cantidad === 1 && guardado[1].L_mm === 1200 && guardado[1].bridas_aparte === true && guardado[1].calibre === 22 && guardado[1].D_mm === 127 && guardado[1].theta_deg === undefined, 'lo guardado: cantidades, D_mm 127, calibre 22, bridas aparte y sin ángulo en el tramo');
+      // editar una partida existente: sin el botón; Ctrl+Intro guarda los cambios
+      await editar(p, 0);
+      ok(!(await p.locator('#dlg-guardar-otra').isVisible()) && (await p.locator('#dlg-guardar').innerText()) === 'Guardar cambios', 'al editar no hay «Guardar y agregar otra»');
+      await p.fill('#f_cantidad', '6');
+      await p.keyboard.press('Control+Enter');
+      await p.waitForTimeout(250);
+      ok(await p.locator('#dlg-partida[open]').count() === 0 && await p.locator('#lista-partidas .partida:not(.partida-auto)').count() === 2, 'Ctrl+Intro al editar sólo guarda los cambios y cierra');
+      await p.context().close();
+    }
+  }
   ok(errores.length === 0, `sin errores de consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
   await browser.close();
   console.log(fallos ? `\n${fallos} verificación(es) fallaron` : '\nTodas las verificaciones pasaron');

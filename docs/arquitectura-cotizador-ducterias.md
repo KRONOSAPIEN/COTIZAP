@@ -2097,6 +2097,10 @@ Reglas del guardado automático (`src/web/almacen.js`): la escritura se hace tra
 | Empaquetado a un solo HTML | `scripts/construir.js` |
 | Pruebas y vector de referencia | `tests/` |
 
+#### Entrada encadenada y total a la vista (interfaz)
+
+`W.contextoDe(partida, familiaDestino)` (`esquemas.js`) devuelve el *contexto* que pasa de una partida a la siguiente: material, calibre o espesor, referencia del diámetro, unión, bridas de otra partida, sellado, instalación, servicio, riesgo y opciones de proceso (sólo entre familias de lámina, y sólo los campos que el esquema de la familia nueva define), más los diámetros (`D_mm` ⇄ `D1_mm`; `D2_mm` sólo de reducción a reducción) y la sección (`forma`, `a_mm`, `b_mm`). Nunca lleva cantidad, longitudes, ángulos, extremos sin brida ni armados. Lo usan «Guardar y agregar otra» (partida nueva; Ctrl/⌘ + Intro) y el cambio de familia dentro del diálogo; editar una partida existente se guarda como siempre. El total siempre a la vista es una *vista* de `res.totales` (`total` y `n_partidas_ok`), sin cálculo propio: una barra fija en pantallas de una columna (≤ 1099 px) y el panel de totales pegajoso bajo el encabezado en las de dos columnas.
+
 ### 8.3 Mapeo a otras plataformas
 
 | Elemento | Excel / Google Sheets | Web (React / TypeScript) | Python |
