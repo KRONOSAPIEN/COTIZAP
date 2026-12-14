@@ -352,7 +352,7 @@ main { padding: 16px 24px 48px; max-width: 1540px; margin-inline: auto; }
 /* -------------------------------------------------------------------------- totales */
 .totales { display: flex; flex-direction: column; gap: 14px; }
 .hero-et { font-size: 12px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--fg-2); }
-.hero-val { font: 600 48px/1.05 var(--font-ui); letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.hero-val { color: var(--enfasis); font: 600 48px/1.05 var(--font-ui); letter-spacing: -0.015em; overflow-wrap: anywhere; }
 .hero-sub { color: var(--fg-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .tile { background: var(--surface-2); border-radius: var(--radio); padding: 10px 12px; min-width: 0; }
@@ -361,7 +361,7 @@ main { padding: 16px 24px 48px; max-width: 1540px; margin-inline: auto; }
 .tile-sub { font-size: 12px; color: var(--fg-3); margin-top: 1px; }
 .tile-principal { background: var(--accent-soft); }
 .tile-adv .tile-sub { color: var(--crit); font-weight: 600; }
-.tile-principal .tile-val { font-size: 24px; }
+.tile-principal .tile-val { font-size: 24px; color: var(--enfasis); }
 
 .comp figcaption { font-size: 12px; font-weight: 600; color: var(--fg-2); margin-bottom: 8px; letter-spacing: 0.02em; }
 .comp-barra { display: flex; gap: 2px; height: 22px; }
