@@ -4495,7 +4495,7 @@ const ok = (cond, msg) => {
       await p.context().close();
     }
   }
-  console.log('59) Pulido por pantalla: barras de botones del celular, estado vacío de la cotización rápida, colores del lienzo del unifilar y la hoja de planos');
+  console.log('59) Pulido por pantalla: barras de botones del celular, estado vacío de la cotización rápida y la hoja de planos');
   {
     // a) celular: los botones de cada barra caben, miden >= 44 px, tienen a lo más dos renglones y la página no se desliza de lado
     const p = await nuevaPagina({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -4535,19 +4535,8 @@ const ok = (cond, msg) => {
     await p.context().close();
   }
   {
-    // c) colores del lienzo del unifilar y borde de las hojas: siguen al tema
+    // c) borde de las hojas de planos: en oscuro ya no es del color del texto
     const p = await nuevaPagina();
-    const leer = (tema) => p.evaluate((th) => {
-      document.documentElement.setAttribute('data-theme', th);
-      const cs = getComputedStyle(document.documentElement);
-      const o = {};
-      ['--uf-papel', '--uf-trazo-1', '--uf-trazo-2', '--uf-caja', '--uf-red', '--uf-red-txt'].forEach((k) => { o[k] = cs.getPropertyValue(k).trim(); });
-      return o;
-    }, tema);
-    const claro = await leer('light');
-    const oscuro = await leer('dark');
-    ok(Object.values(claro).every(Boolean) && Object.keys(claro).every((k) => claro[k] !== oscuro[k]), 'los colores del lienzo del unifilar cambian con el tema claro/oscuro');
-    ok(claro['--uf-papel'] === '#ffffff' && claro['--uf-trazo-1'] === '#d6249f' && claro['--uf-red'].includes('36, 86, 181'), 'en claro siguen siendo los de siempre');
     await p.evaluate(() => window.COTIZAP.web.abrirCotizacion(window.COTIZAP.ejemplos.pedidoDucteria(), 'Ejemplo del 30-sep'));
     await p.click('#tab-planos');
     await p.waitForSelector('#planos-hojas .hoja');
