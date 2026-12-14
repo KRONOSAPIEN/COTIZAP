@@ -60,6 +60,8 @@
         <button type="button" class="btn btn-sec" id="btn-unifilar">Importar unifilar</button>
         <button type="button" class="btn btn-sec" id="btn-io">Guardar y cargar</button>
         <button type="button" class="btn btn-sec" id="btn-imprimir">Imprimir propuesta</button>
+        <button type="button" class="btn btn-sec btn-resumen" id="btn-copiar-resumen" title="Un texto corto con las partidas y el total, listo para WhatsApp o correo">Copiar resumen</button>
+        <button type="button" class="btn btn-sec btn-resumen" id="btn-csv-resumen" title="Las partidas y los totales de la propuesta en un archivo para Excel">Exportar CSV</button>
         <button type="button" class="btn btn-sec" id="btn-lista-pdf-cot" title="Las piezas para fabricar con todas sus especificaciones, en PDF">Lista de fabricación (PDF)</button>
       </div>
     </div>
@@ -321,6 +323,21 @@
   </div>
 </dialog>
 
+<dialog id="dlg-resumen" aria-labelledby="resumen-titulo">
+  <div class="io">
+    <header class="dlg-cab">
+      <h2 id="resumen-titulo">Resumen para WhatsApp o correo</h2>
+      <button type="button" class="btn-icono" id="resumen-x" aria-label="Cerrar"><span class="icono" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+    </header>
+    <p class="io-ayuda">Este visor no permite copiar solo. El texto ya está seleccionado: cópielo con Ctrl+C (o mantenga pulsado en el celular) y péguelo en su mensaje.</p>
+    <textarea id="resumen-texto" rows="14" readonly spellcheck="false" aria-label="Resumen de la cotización"></textarea>
+    <div class="io-acc">
+      <button type="button" class="btn btn-primario" id="resumen-copiar">Copiar</button>
+      <button type="button" class="btn btn-sec" id="resumen-cerrar">Cerrar</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="dlg-unifilar" aria-labelledby="uf-titulo">
   <div class="uf">
     <header class="dlg-cab">
@@ -365,6 +382,7 @@
 <script src="esquemas.js"></script>
 <script src="planos.js"></script>
 <script src="../motor/lista_fabricacion.js"></script>
+<script src="../motor/resumen_cotizacion.js"></script>
 <script src="pdf.js"></script>
 <script src="lista_pdf.js"></script>
 <script src="maestros_ayuda_ui.js"></script>
@@ -372,6 +390,7 @@
 <script src="compras_ui.js"></script>
 <script src="planos_ui.js"></script>
 <script src="lista_pdf_ui.js"></script>
+<script src="resumen_ui.js"></script>
 <script src="armados_ui.js"></script>
 <script src="rapida_ui.js"></script>
 <script src="unifilar_cad_ui.js"></script>

@@ -1585,9 +1585,7 @@
   }
 
   /** La cantidad con que se cotizó una partida (en soportería automática la calcula el motor, no la captura el usuario). */
-  function cantidadDe(p, f) {
-    return f && f.ok && f.entrada ? f.entrada.cantidad : p.cantidad;
-  }
+  const cantidadDe = (p, f) => C.resumenCotizacion.cantidadDe(p, f);
 
   /** Cuántos soportes pide el ducto de la cotización para el diálogo (la separación propia de la partida, si la trae). */
   function conteoSoportes(p) {
@@ -1871,7 +1869,8 @@
     const c = estado.cot;
     const vigencia = Number.isFinite(c.vigencia_dias) && c.vigencia_dias > 0 ? Math.min(3650, Math.round(c.vigencia_dias)) : 0;
     const T = estado.res.totales;
-    const filas = estado.res.partidas.map((f, i) => ({ f, p: c.partidas[i] || f.entrada })).filter((x) => x.f.ok && !x.f.agotada_por_armados);
+    const filasTodas = C.resumenCotizacion.filasPropuesta(c, estado.res); // las mismas filas que usan «Copiar resumen» y el CSV
+    const filas = filasTodas.filter((x) => !x.automatica);
     const dias = estado.res.capas.financiamiento.dias_cobro;
     const sec = $('#propuesta');
     sec.replaceChildren(
@@ -1881,7 +1880,7 @@
           kv('Cliente', c.cliente || '—'), kv('Proyecto', c.proyecto || '—'), kv('Fecha', fechaLarga(c.fecha)), kv('Vigencia', vigencia ? `${vigencia} días naturales` : '—'))),
       tabla([{ t: 'Partida' }, { t: 'Material' }, { t: 'Cant.', num: true }, { t: 'P. unitario', num: true }, { t: 'Importe', num: true }],
         [...filas.map(({ f, p }) => [h('div', null, h('strong', null, tituloPartida(p)), h('div', { class: 'prop-dim' }, W.resumenDims(p, { diam: c.unidad_diam, long: c.unidad_long }, estado.M))), resumenMaterial(p) || (p.familia === 'INSTALACION' ? 'Servicio' : 'Compra'), String(cantidadDe(p, f)), W.mxn(f.precio.unitario), W.mxn(f.precio.importe)]),
-          ...(estado.res.automaticas || []).map((f) => [h('div', null, h('strong', null, f.descripcion)), 'Material', '1', W.mxn(f.precio.unitario), W.mxn(f.precio.importe)])]),
+          ...filasTodas.filter((x) => x.automatica).map(({ f }) => [h('div', null, h('strong', null, f.descripcion)), 'Material', '1', W.mxn(f.precio.unitario), W.mxn(f.precio.importe)])]),
       h('dl', { class: 'prop-tot' },
         kv('Subtotal', W.mxn(T.subtotal)),
         T.descuento > 0 ? kv(`Descuento ${pctCorto(T.descuento_pct)}`, `−${W.mxn(T.descuento)}`) : null,
@@ -1935,6 +1934,7 @@
     sincronizarParametros();
     renderDetalle();
     renderPropuesta();
+    if (W.resumenUI) W.resumenUI.render();
     if (W.comprasUI) W.comprasUI.render();
     if (W.unifilarUI) W.unifilarUI.render();
     if (W.planosUI && estado.tab === 'planos') W.planosUI.render(); // los planos se dibujan sólo a la vista
@@ -1997,6 +1997,7 @@
   W.toast = toast;
   W.tituloPartida = tituloPartida;
   W.resumenMaterial = resumenMaterial;
+  W.fechaLarga = fechaLarga;
   /** Lleva a una partida de la cotización (desde los planos): la selecciona y muestra su desglose. */
   W.verPartida = (id) => {
     if (!estado.cot.partidas.some((p) => p.id === id)) return;

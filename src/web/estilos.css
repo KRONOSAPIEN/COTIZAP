@@ -1664,3 +1664,12 @@ textarea.campo-texto-largo { width: 100%; min-height: 36px; resize: none; overfl
 @media (max-width: 719px) {
   .m-fila, .m-filas-ancho .m-fila { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* -------------------------------------------------------------------------- copiar resumen y exportar CSV */
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--surface-2); }
+#resumen-texto { font-family: var(--font-mono); font-size: 13px; resize: vertical; }
+@media (max-width: 640px) {
+  .acciones .btn.btn-resumen { min-height: 44px; }
+  #dlg-resumen .io-acc .btn { min-height: 44px; flex: 1; }
+}
